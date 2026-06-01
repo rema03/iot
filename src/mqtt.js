@@ -1,0 +1,72 @@
+const mqtt = require("mqtt");
+const config = require("./config");
+const state = require("./state");
+
+let mqttClient = null;
+
+function normalizeDoorStatus(payload) {
+  const value = payload.toString().trim().toUpperCase();
+  if (["O", "OPEN", "UNLOCK", "UNLOCKED", "1"].includes(value)) return "OPEN";
+  if (["L", "LOCK", "LOCKED", "CLOSE", "CLOSED", "0"].includes(value)) return "CLOSED";
+  return null;
+}
+
+function usernameFromStatusTopic(topic) {
+  if (!topic.endsWith(config.STATUS_TOPIC_SUFFIX)) return null;
+  const username = topic.slice(0, -config.STATUS_TOPIC_SUFFIX.length);
+  return username || null;
+}
+
+function initMqtt() {
+  mqttClient = mqtt.connect(config.MQTT_URL, { reconnectPeriod: 3000 });
+
+  mqttClient.on("connect", () => {
+    state.updateMqttStatus(true);
+    // 사용자명이 토픽 레벨이 아니라 prefix라 MQTT + wildcard를 쓸 수 없다.
+    // demo_IOT/STATUS 형태를 유지하기 위해 전체 구독 후 suffix로 필터링한다.
+    const subscribeTopic = "#";
+    mqttClient.subscribe(subscribeTopic, (err) => {
+      if (err) console.error("MQTT 구독 실패:", err.message);
+      else console.log(`구독 중: ${subscribeTopic}`);
+    });
+    console.log(`MQTT 브로커 연결됨: ${config.MQTT_URL}`);
+  });
+
+  mqttClient.on("close", () => {
+    state.updateMqttStatus(false);
+  });
+
+  mqttClient.on("message", (topic, message) => {
+    const username = usernameFromStatusTopic(topic);
+    const normalized = normalizeDoorStatus(message);
+    if (username && normalized) {
+      state.updateDoorStatus(username, normalized, message.toString());
+    }
+  });
+
+  return mqttClient;
+}
+
+function publish(topic, message, options = { qos: 1 }) {
+  return new Promise((resolve, reject) => {
+    if (!mqttClient || !mqttClient.connected) {
+      return reject(new Error("MQTT 클라이언트가 연결되지 않았습니다."));
+    }
+    mqttClient.publish(topic, message, options, (err) => {
+      if (err) reject(err);
+      else resolve();
+    });
+  });
+}
+
+function isConnected() {
+  return mqttClient && mqttClient.connected;
+}
+
+module.exports = {
+  initMqtt,
+  publish,
+  isConnected,
+  normalizeDoorStatus,
+  usernameFromStatusTopic
+};

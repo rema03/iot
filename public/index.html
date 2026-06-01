@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IoT Smart Clickbot Dashboard</title>
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+  <nav class="topbar">
+    <div>
+      <p class="eyebrow">AWS MQTT CONTROL</p>
+      <h1>IOTCLICKBOT</h1>
+    </div>
+    <div class="session">
+      <span id="displayUsername">사용자</span>
+      <button class="ghost-button" type="button" id="logoutBtn">로그아웃</button>
+    </div>
+  </nav>
+
+  <main class="shell">
+    <section class="control-surface" aria-labelledby="controlTitle">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">REMOTE ACTUATION</p>
+          <h2 id="controlTitle">솔레노이드 제어</h2>
+        </div>
+        <span class="connection-pill" id="brokerStatus"><span class="dot warning"></span>확인 중</span>
+      </div>
+
+      <div class="status-grid">
+        <article class="metric">
+          <span class="metric-label">도어 상태</span>
+          <strong id="doorStatus">확인 중</strong>
+        </article>
+        <article class="metric">
+          <span class="metric-label">최근 상태 수신</span>
+          <strong id="lastUpdate">-</strong>
+        </article>
+        <article class="metric">
+          <span class="metric-label">MQTT 제어 토픽</span>
+          <strong id="targetTopic">...</strong>
+        </article>
+      </div>
+
+      <button id="clickBtn" class="unlock-button" type="button">
+        <span>UNLOCK</span>
+        <small>3초 개방 신호 전송</small>
+      </button>
+    </section>
+
+    <aside class="activity-panel" aria-labelledby="activityTitle">
+      <div class="section-heading compact">
+        <div>
+          <p class="eyebrow">EVENT LOG</p>
+          <h2 id="activityTitle">활동 로그</h2>
+        </div>
+        <span id="logCount">0개</span>
+      </div>
+      <ul id="logList" class="log-list"></ul>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">메시지</div>
+  <script src="/js/dashboard.js" defer></script>
+</body>
+</html>

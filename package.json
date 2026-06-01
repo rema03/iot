@@ -1,0 +1,17 @@
+{
+  "name": "iot-smart-doorlock-dashboard",
+  "version": "1.0.0",
+  "description": "Express and MQTT dashboard for an IoT smart door lock",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.3",
+    "mqtt": "^5.10.4",
+    "sqlite3": "^5.1.7"
+  }
+}
