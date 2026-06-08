@@ -13,6 +13,7 @@ module.exports = {
   JWT_SECRET: process.env.JWT_SECRET || "clickbot-secret-key-12345",
   DB_PATH: process.env.DB_PATH || "./users.db",
   MAX_LOGS: parseInt(process.env.MAX_LOGS || "60", 10),
+  TIME_ZONE: process.env.APP_TIME_ZONE || process.env.TZ || "Asia/Seoul",
   DEMO_ACCOUNT: {
     enabled: parseBoolean(process.env.ENABLE_DEMO, true),
     username: process.env.DEMO_USERNAME || "demo",

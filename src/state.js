@@ -11,6 +11,7 @@ const sseClients = new Map();
 
 function formatServerTimestamp(date) {
   return new Intl.DateTimeFormat("ko-KR", {
+    timeZone: config.TIME_ZONE,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -31,7 +32,6 @@ function getDeviceState(username) {
 }
 
 function getPublicState(username) {
-  const serverTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const deviceState = getDeviceState(username);
   const logs = username
     ? dashboardState.logs.filter((log) => log.actor === username)
@@ -41,7 +41,7 @@ function getPublicState(username) {
     mqttConnected: dashboardState.mqttConnected,
     ...deviceState,
     logs,
-    serverTimezone,
+    serverTimezone: config.TIME_ZONE,
     controlTopicSuffix: config.CONTROL_TOPIC_SUFFIX,
     statusTopicSuffix: config.STATUS_TOPIC_SUFFIX
   };
