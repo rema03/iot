@@ -1,4 +1,4 @@
-# IoT 사이트 동작 점검
+# IoT 클릭봇 사이트 동작 점검
 
 ## 기준 펌웨어
 
@@ -6,17 +6,17 @@
 - ESP8266 발행 토픽: `demo_IOT/STATUS`
 - 서버 제어 페이로드: `O`
 - ATmega128 수신 문자: `O`
-- ATmega128 상태 송신: `OPEN\n`, `CLOSED\n`
+- ATmega128 상태 송신: `ACTIVE\n`, `IDLE\n`
 
 ## 점검 결과
 
 데모 계정 `demo` 기준으로 사이트와 펌웨어의 동작 흐름은 맞습니다.
 
-1. 대시보드에서 `UNLOCK`을 누르면 서버가 `demo_IOT/CLICK`에 `O`를 발행합니다.
+1. 대시보드에서 `CLICK`을 누르면 서버가 `demo_IOT/CLICK`에 `O`를 발행합니다.
 2. ESP8266은 `O`를 받으면 ATmega128로 `O`를 전달합니다.
-3. ATmega128은 솔레노이드를 3초 동안 켜고 `OPEN`, `CLOSED`를 UART로 보냅니다.
+3. ATmega128은 클릭 액추에이터를 3초 동안 켜고 `ACTIVE`, `IDLE`을 UART로 보냅니다.
 4. ESP8266은 UART 상태를 `demo_IOT/STATUS`에 발행합니다.
-5. 서버는 `demo_IOT/STATUS`를 `demo` 계정의 문 상태로 반영하고 SSE로 화면을 갱신합니다.
+5. 서버는 `demo_IOT/STATUS`를 `demo` 계정의 클릭봇 상태로 반영하고 SSE로 화면을 갱신합니다.
 
 ## 수정 사항
 

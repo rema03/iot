@@ -1,7 +1,7 @@
 {
-  "name": "iot-smart-doorlock-dashboard",
+  "name": "iot-clickbot-dashboard",
   "version": "1.0.0",
-  "description": "Express and MQTT dashboard for an IoT smart door lock",
+  "description": "Express and MQTT dashboard for an IoT clickbot",
   "main": "app.js",
   "scripts": {
     "start": "node app.js"

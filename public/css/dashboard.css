@@ -161,7 +161,7 @@ button { font: inherit; }
   letter-spacing: 0;
 }
 
-.unlock-button {
+.click-button {
   display: grid;
   place-items: center;
   width: 100%;
@@ -174,23 +174,23 @@ button { font: inherit; }
   box-shadow: 0 16px 28px rgba(37, 99, 235, 0.24);
 }
 
-.unlock-button span {
+.click-button span {
   font-size: clamp(2.4rem, 8vw, 4.25rem);
   font-weight: 900;
   line-height: 1;
   letter-spacing: 0;
 }
 
-.unlock-button small {
+.click-button small {
   margin-top: 0.7rem;
   font-size: 0.95rem;
   font-weight: 700;
   opacity: 0.86;
 }
 
-.unlock-button:hover { filter: brightness(1.04); }
-.unlock-button:active { transform: translateY(1px); }
-.unlock-button:disabled {
+.click-button:hover { filter: brightness(1.04); }
+.click-button:active { transform: translateY(1px); }
+.click-button:disabled {
   background: #94a3b8;
   box-shadow: none;
   cursor: wait;
@@ -265,5 +265,5 @@ button { font: inherit; }
   .topbar { padding: 0.9rem 1rem; }
   .shell { width: min(100% - 1rem, 1180px); margin-top: 0.5rem; }
   .section-heading { align-items: flex-start; flex-direction: column; }
-  .unlock-button { min-height: 9rem; }
+  .click-button { min-height: 9rem; }
 }

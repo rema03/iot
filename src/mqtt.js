@@ -4,10 +4,14 @@ const state = require("./state");
 
 let mqttClient = null;
 
-function normalizeDoorStatus(payload) {
+function normalizeClickbotStatus(payload) {
   const value = payload.toString().trim().toUpperCase();
-  if (["O", "OPEN", "UNLOCK", "UNLOCKED", "1"].includes(value)) return "OPEN";
-  if (["L", "LOCK", "LOCKED", "CLOSE", "CLOSED", "0"].includes(value)) return "CLOSED";
+  if (["O", "ACTIVE", "PRESS", "PRESSED", "CLICK", "CLICKING", "1"].includes(value)) {
+    return "ACTIVE";
+  }
+  if (["I", "IDLE", "READY", "RELEASE", "RELEASED", "0"].includes(value)) {
+    return "IDLE";
+  }
   return null;
 }
 
@@ -38,9 +42,9 @@ function initMqtt() {
 
   mqttClient.on("message", (topic, message) => {
     const username = usernameFromStatusTopic(topic);
-    const normalized = normalizeDoorStatus(message);
+    const normalized = normalizeClickbotStatus(message);
     if (username && normalized) {
-      state.updateDoorStatus(username, normalized, message.toString());
+      state.updateClickbotStatus(username, normalized, message.toString());
     }
   });
 
@@ -67,6 +71,6 @@ module.exports = {
   initMqtt,
   publish,
   isConnected,
-  normalizeDoorStatus,
+  normalizeClickbotStatus,
   usernameFromStatusTopic
 };

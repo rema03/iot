@@ -82,7 +82,7 @@ void callback(char* topic, byte* payload, unsigned int length) {
   DBG_PRINTLN(message);
 
   if (copyLen >= 1 && message[0] == 'O') {
-    DBG_PRINTLN("문 열림 명령 수신");
+    DBG_PRINTLN("클릭 명령 수신");
 
     // 내장 LED 비동기 토글: 콜백에서 delay 사용 금지
     digitalWrite(LED_BUILTIN, LOW);
@@ -104,7 +104,7 @@ void reconnect() {
   while (!client.connected()) {
     DBG_PRINT("MQTT 연결 시도 중... ");
 
-    String clientId = "ESP8266_DoorLock_";
+    String clientId = "ESP8266_Clickbot_";
     clientId += String(random(0xffff), HEX);
 
     if (client.connect(clientId.c_str())) {
@@ -114,7 +114,7 @@ void reconnect() {
       DBG_PRINT("구독 토픽 : ");
       DBG_PRINTLN(sub_topic);
 
-      client.publish(pub_topic, "CLOSED");
+      client.publish(pub_topic, "IDLE");
     } 
     else {
       DBG_PRINT("실패, rc=");
@@ -147,13 +147,13 @@ void read_atmega_rx() {
         DBG_PRINT("RX핀 입력 : ");
         DBG_PRINTLN(rxBuffer);
 
-        if (strcmp(rxBuffer, "OPEN") == 0) {
-          client.publish(pub_topic, "OPEN");
-          DBG_PRINTLN("MQTT 상태 전송 : OPEN");
+        if (strcmp(rxBuffer, "ACTIVE") == 0) {
+          client.publish(pub_topic, "ACTIVE");
+          DBG_PRINTLN("MQTT 상태 전송 : ACTIVE");
         }
-        else if (strcmp(rxBuffer, "CLOSED") == 0) {
-          client.publish(pub_topic, "CLOSED");
-          DBG_PRINTLN("MQTT 상태 전송 : CLOSED");
+        else if (strcmp(rxBuffer, "IDLE") == 0) {
+          client.publish(pub_topic, "IDLE");
+          DBG_PRINTLN("MQTT 상태 전송 : IDLE");
         }
         else if (strcmp(rxBuffer, "OK") == 0) {
           client.publish(pub_topic, "OK");

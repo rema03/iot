@@ -6,7 +6,7 @@ const elements = {
   logout: document.getElementById('logoutBtn'),
   toast: document.getElementById('toast'),
   click: document.getElementById('clickBtn'),
-  doorStatus: document.getElementById('doorStatus'),
+  clickbotStatus: document.getElementById('clickbotStatus'),
   brokerStatus: document.getElementById('brokerStatus'),
   lastUpdate: document.getElementById('lastUpdate'),
   logList: document.getElementById('logList'),
@@ -57,7 +57,7 @@ async function sendClick() {
         Authorization: 'Bearer ' + token,
       },
     });
-    showToast('UNLOCK 신호를 전송했습니다.');
+    showToast('CLICK 신호를 전송했습니다.');
   } catch (error) {
     showToast(error.message, 'error');
   } finally {
@@ -65,15 +65,15 @@ async function sendClick() {
   }
 }
 
-function renderDoorStatus(status) {
+function renderClickbotStatus(status) {
   const labels = {
-    OPEN: ['OPEN', 'var(--success)'],
-    CLOSED: ['CLOSED', 'var(--ink)'],
+    ACTIVE: ['ACTIVE', 'var(--success)'],
+    IDLE: ['IDLE', 'var(--ink)'],
     UNKNOWN: ['UNKNOWN', 'var(--warning)'],
   };
   const [label, color] = labels[status] || labels.UNKNOWN;
-  elements.doorStatus.textContent = label;
-  elements.doorStatus.style.color = color;
+  elements.clickbotStatus.textContent = label;
+  elements.clickbotStatus.style.color = color;
 }
 
 function renderBrokerStatus(connected) {
@@ -100,7 +100,7 @@ function renderLogs(logs) {
     const meta = document.createElement('span');
 
     item.className = 'log-item';
-    title.textContent = log.actor + ' 님 UNLOCK 요청';
+    title.textContent = log.actor + ' 님 CLICK 요청';
     meta.textContent = log.displayTime + ' | ' + log.sourceIp;
 
     item.append(title, meta);
@@ -113,7 +113,7 @@ function renderState(state) {
     ? username + state.controlTopicSuffix
     : '...';
   elements.lastUpdate.textContent = state.lastStatusDisplay || '-';
-  renderDoorStatus(state.doorStatus);
+  renderClickbotStatus(state.clickbotStatus);
   renderBrokerStatus(state.mqttConnected);
   renderLogs(state.logs || []);
 }

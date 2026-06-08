@@ -23,7 +23,7 @@ function formatServerTimestamp(date) {
 
 function getDeviceState(username) {
   return dashboardState.devices[username] || {
-    doorStatus: "UNKNOWN",
+    clickbotStatus: "UNKNOWN",
     lastStatusAt: null,
     lastStatusDisplay: null,
     lastStatusRaw: null,
@@ -70,10 +70,10 @@ function updateMqttStatus(connected) {
   broadcastState();
 }
 
-function updateDoorStatus(username, status, rawPayload) {
+function updateClickbotStatus(username, status, rawPayload) {
   const now = new Date();
   dashboardState.devices[username] = {
-    doorStatus: status,
+    clickbotStatus: status,
     lastStatusAt: now.toISOString(),
     lastStatusDisplay: formatServerTimestamp(now),
     lastStatusRaw: rawPayload,
@@ -101,7 +101,7 @@ module.exports = {
   getPublicState,
   addLog,
   updateMqttStatus,
-  updateDoorStatus,
+  updateClickbotStatus,
   broadcastState,
   addSseClient,
   removeSseClient,
