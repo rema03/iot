@@ -7,10 +7,24 @@ const authenticateToken = require("../middleware/auth");
 
 const router = express.Router();
 
-router.post("/signup", async (req, res) => {
-  const { username, password } = req.body;
+function validateCredentials(username, password) {
   if (!username || !password) {
-    return res.status(400).json({ message: "아이디와 비밀번호를 입력해주세요." });
+    return "아이디와 비밀번호를 입력해주세요.";
+  }
+
+  if (!/^[A-Za-z0-9_-]{3,32}$/.test(username)) {
+    return "아이디는 영문, 숫자, 밑줄, 하이픈 3~32자만 사용할 수 있습니다.";
+  }
+
+  return null;
+}
+
+router.post("/signup", async (req, res) => {
+  const username = String(req.body.username || "").trim();
+  const password = req.body.password;
+  const validationError = validateCredentials(username, password);
+  if (validationError) {
+    return res.status(400).json({ message: validationError });
   }
 
   try {
@@ -29,9 +43,11 @@ router.post("/signup", async (req, res) => {
 });
 
 router.post("/login", async (req, res) => {
-  const { username, password } = req.body;
-  if (!username || !password) {
-    return res.status(400).json({ message: "아이디와 비밀번호를 입력해주세요." });
+  const username = String(req.body.username || "").trim();
+  const password = req.body.password;
+  const validationError = validateCredentials(username, password);
+  if (validationError) {
+    return res.status(400).json({ message: validationError });
   }
 
   try {
