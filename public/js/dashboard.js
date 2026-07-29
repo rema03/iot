@@ -1,5 +1,5 @@
-const token = localStorage.getItem('token');
-const username = localStorage.getItem('username');
+let token = localStorage.getItem('token') || '';
+let username = '';
 
 const elements = {
   username: document.getElementById('displayUsername'),
@@ -14,17 +14,12 @@ const elements = {
   targetTopic: document.getElementById('targetTopic'),
 };
 
-if (!token || !username) {
-  window.location.replace('login.html');
-}
-
-elements.username.textContent = username + ' 님';
 elements.logout.addEventListener('click', logout);
 elements.click.addEventListener('click', sendClick);
 
 function logout() {
   localStorage.clear();
-  window.location.href = 'login.html';
+  window.location.href = 'http://accounts.localhost/logout?callbackUrl=' + encodeURIComponent(window.location.origin + '/login.html');
 }
 
 function showToast(message, type = 'success') {
@@ -34,10 +29,11 @@ function showToast(message, type = 'success') {
 }
 
 async function fetchJson(url, options = {}) {
+  options.credentials = 'include';
   const response = await fetch(url, options);
   const data = await response.json().catch(() => ({}));
   if (response.status === 401 || response.status === 403) {
-    logout();
+    window.location.replace('login.html');
     return null;
   }
   if (!response.ok) {
@@ -132,8 +128,16 @@ function connectEvents() {
 
 async function init() {
   try {
+    const authStatus = await fetchJson('/api/auth/status', { method: 'GET' });
+    if (!authStatus || !authStatus.isAuthenticated) {
+      window.location.replace('login.html');
+      return;
+    }
+    username = authStatus.user.username;
+    elements.username.textContent = (authStatus.user.name || username) + ' 님';
+
     const state = await fetchJson('/api/state', {
-      headers: { Authorization: 'Bearer ' + token },
+      headers: token ? { Authorization: 'Bearer ' + token } : {},
     });
     if (!state) return;
     renderState(state);

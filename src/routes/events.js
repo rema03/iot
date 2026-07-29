@@ -6,11 +6,14 @@ const state = require("../state");
 const router = express.Router();
 
 router.get("/", (req, res) => {
-  const token = req.query.token;
+  const token = (req.cookies && req.cookies.jimin_token) || req.query.token;
   if (!token) return res.status(401).end();
 
-  jwt.verify(token, config.JWT_SECRET, (err, user) => {
+  jwt.verify(token, config.JWT_SECRET, (err, payload) => {
     if (err) return res.status(403).end();
+    
+    const user = payload;
+    if (!user.username && user.sub) user.username = user.username || user.sub;
 
     res.setHeader("Content-Type", "text/event-stream");
     res.setHeader("Cache-Control", "no-cache");
