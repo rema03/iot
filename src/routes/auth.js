@@ -46,7 +46,8 @@ router.get("/status", authenticateToken, (req, res) => {
       name: req.user.name,
       email: req.user.email,
       role: req.user.role
-    }
+    },
+    accountsUrl: config.ACCOUNTS_URL
   });
 });
 

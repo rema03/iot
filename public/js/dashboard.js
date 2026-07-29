@@ -1,5 +1,6 @@
 let token = localStorage.getItem('token') || '';
 let username = '';
+let accountsUrl = 'http://accounts.localhost';
 
 const elements = {
   username: document.getElementById('displayUsername'),
@@ -19,7 +20,7 @@ elements.click.addEventListener('click', sendClick);
 
 function logout() {
   localStorage.clear();
-  window.location.href = 'http://accounts.localhost/logout?callbackUrl=' + encodeURIComponent(window.location.origin + '/login.html');
+  window.location.href = accountsUrl + '/logout?callbackUrl=' + encodeURIComponent(window.location.origin + '/login.html');
 }
 
 function showToast(message, type = 'success') {
@@ -134,6 +135,9 @@ async function init() {
       return;
     }
     username = authStatus.user.username;
+    if (authStatus.accountsUrl) {
+      accountsUrl = authStatus.accountsUrl;
+    }
     elements.username.textContent = (authStatus.user.name || username) + ' 님';
 
     const state = await fetchJson('/api/state', {
