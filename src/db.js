@@ -8,6 +8,7 @@ const dbPath = path.isAbsolute(config.DB_PATH)
   : path.join(__dirname, "..", config.DB_PATH);
 
 const db = new sqlite3.Database(dbPath);
+db.run("PRAGMA journal_mode = WAL;");
 
 function initDb() {
   return new Promise((resolve, reject) => {

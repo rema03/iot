@@ -41,6 +41,9 @@ function initMqtt() {
   });
 
   mqttClient.on("message", (topic, message) => {
+    // STATUS 토픽 suffix가 아닌 메시지는 즉시 무시 (불필요한 파싱 방지)
+    if (!topic.endsWith(config.STATUS_TOPIC_SUFFIX)) return;
+
     const username = usernameFromStatusTopic(topic);
     const normalized = normalizeClickbotStatus(message);
     if (username && normalized) {
