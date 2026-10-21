@@ -1,4 +1,3 @@
-let token = localStorage.getItem('token') || '';
 let username = '';
 let accountsUrl = 'http://accounts.localhost';
 
@@ -20,8 +19,9 @@ elements.click.addEventListener('click', sendClick);
 
 function logout() {
   localStorage.clear();
-  window.location.href = accountsUrl + '/logout?callbackUrl=' + encodeURIComponent(window.location.origin + '/login.html');
+  window.location.href = accountsUrl + '/logout?callbackUrl=' + encodeURIComponent(window.location.origin + '/');
 }
+
 
 function showToast(message, type = 'success') {
   elements.toast.textContent = message;
@@ -51,7 +51,6 @@ async function sendClick() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + token,
       },
     });
     showToast('CLICK 신호를 전송했습니다.');
@@ -116,7 +115,7 @@ function renderState(state) {
 }
 
 function connectEvents() {
-  const events = new EventSource('/events?token=' + encodeURIComponent(token));
+  const events = new EventSource('/events');
 
   events.onmessage = (event) => {
     renderState(JSON.parse(event.data));
@@ -140,9 +139,7 @@ async function init() {
     }
     elements.username.textContent = (authStatus.user.name || username) + ' 님';
 
-    const state = await fetchJson('/api/state', {
-      headers: token ? { Authorization: 'Bearer ' + token } : {},
-    });
+    const state = await fetchJson('/api/state');
     if (!state) return;
     renderState(state);
     connectEvents();

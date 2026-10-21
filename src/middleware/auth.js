@@ -2,8 +2,8 @@ const jwt = require("jsonwebtoken");
 const config = require("../config");
 const db = require("../db");
 
-// SSO 자동 생성된 유저를 캐시하여 매 요청마다 DB 조회 방지
-const knownUsers = new Set();
+// SSO 자동 생성된 유저를 캐시 (sub -> username 매핑)하여 매 요청마다 DB 조회 방지
+const knownUsers = new Map();
 
 const authenticateToken = (req, res, next) => {
   const token = (req.cookies && req.cookies.jimin_token) || 
@@ -20,16 +20,47 @@ const authenticateToken = (req, res, next) => {
       req.user.username = req.user.sub;
     }
 
-    // Auto-create local user record if needed (캐시 활용)
-    if (req.user.username && !knownUsers.has(req.user.username)) {
-      try {
-        const existingUser = await db.get("SELECT * FROM users WHERE username = ?", [req.user.username]);
-        if (!existingUser) {
-          await db.run("INSERT INTO users (username, password) VALUES (?, ?)", [req.user.username, "sso-user-dummy"]);
+    const userId = req.user.sub || req.user.username;
+    const currentUsername = req.user.username || req.user.sub;
+
+    // 고유 ID(sub)를 기준으로 로컬 DB 유저를 생성·동기화 및 캐싱
+    if (userId) {
+      const cachedUsername = knownUsers.get(userId);
+      if (cachedUsername === undefined) {
+        try {
+          const existingUser = await db.get(
+            "SELECT * FROM users WHERE id = ? OR username = ?", 
+            [userId, currentUsername]
+          );
+          if (!existingUser) {
+            await db.run(
+              "INSERT INTO users (id, username, password) VALUES (?, ?, ?)", 
+              [userId, currentUsername, "sso-user-dummy"]
+            );
+          } else {
+            // accounts에서 아이디 변경 등으로 불일치 시 sub(id) 및 username 동기화
+            if (existingUser.id !== userId || existingUser.username !== currentUsername) {
+              await db.run(
+                "UPDATE users SET id = ?, username = ? WHERE id = ? OR username = ?", 
+                [userId, currentUsername, userId, currentUsername]
+              );
+            }
+          }
+          knownUsers.set(userId, currentUsername);
+        } catch (e) {
+          console.error("Error auto-creating or syncing user", e);
         }
-        knownUsers.add(req.user.username);
-      } catch (e) {
-        console.error("Error auto-creating user", e);
+      } else if (cachedUsername !== currentUsername) {
+        // 캐시된 유저의 아이디가 accounts에서 변경된 경우 DB 및 캐시 갱신
+        try {
+          await db.run(
+            "UPDATE users SET username = ? WHERE id = ?", 
+            [currentUsername, userId]
+          );
+          knownUsers.set(userId, currentUsername);
+        } catch (e) {
+          console.error("Error updating username for user", e);
+        }
       }
     }
 

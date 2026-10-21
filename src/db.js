@@ -15,21 +15,29 @@ function initDb() {
     db.serialize(() => {
       db.run(`
         CREATE TABLE IF NOT EXISTS users (
-          username TEXT PRIMARY KEY,
+          id TEXT PRIMARY KEY,
+          username TEXT,
           password TEXT NOT NULL
         )
       `, (err) => {
         if (err) return reject(err);
       });
 
+      // 기존 users 테이블에 id 컬럼이 없는 경우 마이그레이션
+      db.all("PRAGMA table_info(users)", (err, columns) => {
+        if (!err && columns && !columns.some(col => col.name === 'id')) {
+          db.run("ALTER TABLE users ADD COLUMN id TEXT", () => {});
+        }
+      });
+
       if (config.DEMO_ACCOUNT.enabled) {
         const { username, password } = config.DEMO_ACCOUNT;
-        db.get("SELECT * FROM users WHERE username = ?", [username], async (err, row) => {
+        db.get("SELECT * FROM users WHERE username = ? OR id = ?", [username, username], async (err, row) => {
           if (err) return resolve(); // Resolve even on error to let server start
           if (!row) {
             try {
               const hashedPassword = await bcrypt.hash(password, 10);
-              db.run("INSERT INTO users (username, password) VALUES (?, ?)", [username, hashedPassword], (err) => {
+              db.run("INSERT INTO users (id, username, password) VALUES (?, ?, ?)", [username, username, hashedPassword], (err) => {
                 if (err) console.error("Failed to create demo account:", err);
                 else console.log(`Demo account created: ${username} / ${password}`);
                 resolve();
