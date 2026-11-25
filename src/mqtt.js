@@ -18,11 +18,18 @@ function normalizeClickbotStatus(payload) {
 function usernameFromStatusTopic(topic) {
   if (!topic.endsWith(config.STATUS_TOPIC_SUFFIX)) return null;
   const username = topic.slice(0, -config.STATUS_TOPIC_SUFFIX.length);
-  return username || null;
+  if (!/^[A-Za-z0-9_-]+$/.test(username)) return null;
+  return username;
 }
 
 function initMqtt() {
-  mqttClient = mqtt.connect(config.MQTT_URL, { reconnectPeriod: 3000 });
+  const options = { reconnectPeriod: 3000 };
+  if (config.MQTT_USERNAME) {
+    options.username = config.MQTT_USERNAME;
+    options.password = config.MQTT_PASSWORD;
+  }
+
+  mqttClient = mqtt.connect(config.MQTT_URL, options);
 
   mqttClient.on("connect", () => {
     state.updateMqttStatus(true);

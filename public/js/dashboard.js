@@ -128,7 +128,7 @@ function connectEvents() {
 
 async function init() {
   try {
-    const authStatus = await fetchJson('/api/auth/status', { method: 'GET' });
+    const authStatus = await fetchJson('/api/status', { method: 'GET' });
     if (!authStatus || !authStatus.isAuthenticated) {
       window.location.replace('login.html');
       return;

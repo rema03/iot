@@ -4,62 +4,69 @@ const db = require("../db");
 
 // SSO 자동 생성된 유저를 캐시 (sub -> username 매핑)하여 매 요청마다 DB 조회 방지
 const knownUsers = new Map();
+const VALID_TOPIC_USERNAME = /^[A-Za-z0-9_-]{3,32}$/;
+
+function resolveSafeUsername(payload) {
+  if (typeof payload.username === "string" && VALID_TOPIC_USERNAME.test(payload.username)) {
+    return payload.username;
+  }
+  const fallback = String(payload.sub || "").replace(/[^A-Za-z0-9_-]/g, "");
+  return fallback || "user";
+}
 
 const authenticateToken = (req, res, next) => {
-  const token = (req.cookies && req.cookies.jimin_token) || 
+  const token = (req.cookies && req.cookies.jimin_token) ||
                 (req.headers["authorization"] && req.headers["authorization"].split(" ")[1]);
 
   if (!token) return res.status(401).json({ message: "인증이 필요합니다." });
 
-  jwt.verify(token, config.JWT_SECRET, async (err, payload) => {
+  let secret;
+  try {
+    secret = config.getJwtSecret();
+  } catch (err) {
+    console.error("JWT config error:", err.message);
+    return res.status(500).json({ message: "서버 인증 설정 오류입니다." });
+  }
+
+  jwt.verify(token, secret, { algorithms: ["HS256"] }, async (err, payload) => {
     if (err) return res.status(403).json({ message: "유효하지 않은 토큰입니다." });
-    
-    // Map JWT payload to req.user, ensuring username is mapped properly
+
     req.user = payload;
-    if (!req.user.username && req.user.sub) {
-      req.user.username = req.user.sub;
-    }
+    const userId = String(payload.sub || "").trim();
+    const currentUsername = resolveSafeUsername(payload);
+    req.user.username = currentUsername;
 
-    const userId = req.user.sub || req.user.username;
-    const currentUsername = req.user.username || req.user.sub;
-
-    // 고유 ID(sub)를 기준으로 로컬 DB 유저를 생성·동기화 및 캐싱
     if (userId) {
       const cachedUsername = knownUsers.get(userId);
-      if (cachedUsername === undefined) {
+      if (cachedUsername === undefined || cachedUsername !== currentUsername) {
         try {
-          const existingUser = await db.get(
-            "SELECT * FROM users WHERE id = ? OR username = ?", 
-            [userId, currentUsername]
+          const userById = await db.get("SELECT * FROM users WHERE id = ?", [userId]);
+          const conflictingByUsername = await db.get(
+            "SELECT * FROM users WHERE username = ? AND id != ?",
+            [currentUsername, userId]
           );
-          if (!existingUser) {
+
+          if (conflictingByUsername) {
             await db.run(
-              "INSERT INTO users (id, username, password) VALUES (?, ?, ?)", 
+              "UPDATE users SET username = ? WHERE id = ?",
+              [`${conflictingByUsername.username}_${Date.now()}`, conflictingByUsername.id]
+            );
+          }
+
+          if (!userById) {
+            await db.run(
+              "INSERT INTO users (id, username, password) VALUES (?, ?, ?)",
               [userId, currentUsername, "sso-user-dummy"]
             );
-          } else {
-            // accounts에서 아이디 변경 등으로 불일치 시 sub(id) 및 username 동기화
-            if (existingUser.id !== userId || existingUser.username !== currentUsername) {
-              await db.run(
-                "UPDATE users SET id = ?, username = ? WHERE id = ? OR username = ?", 
-                [userId, currentUsername, userId, currentUsername]
-              );
-            }
+          } else if (userById.username !== currentUsername) {
+            await db.run(
+              "UPDATE users SET username = ? WHERE id = ?",
+              [currentUsername, userId]
+            );
           }
           knownUsers.set(userId, currentUsername);
         } catch (e) {
           console.error("Error auto-creating or syncing user", e);
-        }
-      } else if (cachedUsername !== currentUsername) {
-        // 캐시된 유저의 아이디가 accounts에서 변경된 경우 DB 및 캐시 갱신
-        try {
-          await db.run(
-            "UPDATE users SET username = ? WHERE id = ?", 
-            [currentUsername, userId]
-          );
-          knownUsers.set(userId, currentUsername);
-        } catch (e) {
-          console.error("Error updating username for user", e);
         }
       }
     }

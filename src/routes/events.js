@@ -6,14 +6,23 @@ const state = require("../state");
 const router = express.Router();
 
 router.get("/", (req, res) => {
-  const token = (req.cookies && req.cookies.jimin_token) || req.query.token;
+  const token = (req.cookies && req.cookies.jimin_token) ||
+                (req.headers["authorization"] && req.headers["authorization"].split(" ")[1]);
   if (!token) return res.status(401).end();
 
-  jwt.verify(token, config.JWT_SECRET, (err, payload) => {
+  let secret;
+  try {
+    secret = config.getJwtSecret();
+  } catch {
+    return res.status(500).end();
+  }
+
+  jwt.verify(token, secret, { algorithms: ["HS256"] }, (err, payload) => {
     if (err) return res.status(403).end();
-    
-    const user = payload;
-    if (!user.username && user.sub) user.username = user.username || user.sub;
+
+    const username = (typeof payload.username === "string" && /^[A-Za-z0-9_-]{3,32}$/.test(payload.username))
+      ? payload.username
+      : String(payload.sub || "").replace(/[^A-Za-z0-9_-]/g, "") || "user";
 
     res.setHeader("Content-Type", "text/event-stream");
     res.setHeader("Cache-Control", "no-cache");
@@ -21,10 +30,15 @@ router.get("/", (req, res) => {
     res.flushHeaders();
 
     // Send initial state
-    res.write(`data: ${JSON.stringify(state.getPublicState(user.username))}\n\n`);
-    state.addSseClient(res, user.username);
+    res.write(`data: ${JSON.stringify(state.getPublicState(username))}\n\n`);
+    state.addSseClient(res, username);
 
     const keepAlive = setInterval(() => {
+      if (res.writableEnded || res.destroyed) {
+        clearInterval(keepAlive);
+        state.removeSseClient(res);
+        return;
+      }
       res.write("event: ping\ndata: {}\n\n");
     }, 25000);
 

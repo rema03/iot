@@ -83,8 +83,16 @@ function updateClickbotStatus(username, status, rawPayload) {
 
 function broadcastState() {
   for (const [client, username] of sseClients) {
-    const payload = `data: ${JSON.stringify(getPublicState(username))}\n\n`;
-    client.write(payload);
+    if (client.writableEnded || client.destroyed) {
+      sseClients.delete(client);
+      continue;
+    }
+    try {
+      const payload = `data: ${JSON.stringify(getPublicState(username))}\n\n`;
+      client.write(payload);
+    } catch {
+      sseClients.delete(client);
+    }
   }
 }
 

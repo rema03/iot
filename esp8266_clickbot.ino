@@ -17,16 +17,30 @@
 
 
 // =======================
-// WiFi 설정
+// WiFi 설정 (실제 기기 업로드 시 secrets.h 또는 빌드 플래그로 주입하세요)
 // =======================
-const char* ssid = "esp8266";
-const char* password = "1q2w3e4r!";
+#ifndef WIFI_SSID
+#define WIFI_SSID "YOUR_WIFI_SSID"
+#endif
+#ifndef WIFI_PASSWORD
+#define WIFI_PASSWORD "YOUR_WIFI_PASSWORD"
+#endif
+const char* ssid = WIFI_SSID;
+const char* password = WIFI_PASSWORD;
 
 // =======================
 // MQTT 서버 설정
 // =======================
 const char* mqtt_server = "iot.jimindev.com";
 const int mqtt_port = 1883;
+#ifndef MQTT_USERNAME
+#define MQTT_USERNAME "clickbot"
+#endif
+#ifndef MQTT_PASSWORD
+#define MQTT_PASSWORD "CHANGE_ME_MQTT_PASSWORD"
+#endif
+const char* mqtt_user = MQTT_USERNAME;
+const char* mqtt_pass = MQTT_PASSWORD;
 
 // MQTT 토픽
 const char* sub_topic = "demo_IOT/CLICK";    // 서버 -> ESP8266
@@ -42,6 +56,7 @@ size_t rxIndex = 0;
 // LED 비동기 토글 상태(콜백에서 delay 제거)
 bool ledPending = false;
 unsigned long ledToggleTime = 0;
+unsigned long lastReconnectAttempt = 0;
 
 // =======================
 // WiFi 연결 함수
@@ -81,7 +96,7 @@ void callback(char* topic, byte* payload, unsigned int length) {
   DBG_PRINT("MQTT 수신 메시지 : ");
   DBG_PRINTLN(message);
 
-  if (copyLen >= 1 && message[0] == 'O') {
+  if (strcmp(message, "O") == 0) {
     DBG_PRINTLN("클릭 명령 수신");
 
     // 내장 LED 비동기 토글: 콜백에서 delay 사용 금지
@@ -98,31 +113,28 @@ void callback(char* topic, byte* payload, unsigned int length) {
 }
 
 // =======================
-// MQTT 재연결 함수
+// MQTT 재연결 함수 (논블로킹)
 // =======================
-void reconnect() {
-  while (!client.connected()) {
-    DBG_PRINT("MQTT 연결 시도 중... ");
+bool tryReconnect() {
+  DBG_PRINT("MQTT 연결 시도 중... ");
 
-    String clientId = "ESP8266_Clickbot_";
-    clientId += String(random(0xffff), HEX);
+  String clientId = "ESP8266_Clickbot_";
+  clientId += String(random(0xffff), HEX);
 
-    if (client.connect(clientId.c_str())) {
-      DBG_PRINTLN("성공");
+  if (client.connect(clientId.c_str(), mqtt_user, mqtt_pass)) {
+    DBG_PRINTLN("성공");
 
-      client.subscribe(sub_topic);
-      DBG_PRINT("구독 토픽 : ");
-      DBG_PRINTLN(sub_topic);
+    client.subscribe(sub_topic);
+    DBG_PRINT("구독 토픽 : ");
+    DBG_PRINTLN(sub_topic);
 
-      client.publish(pub_topic, "IDLE");
-    } 
-    else {
-      DBG_PRINT("실패, rc=");
-      DBG_PRINT(client.state());
-      DBG_PRINTLN(" 5초 후 재시도");
-      delay(5000);
-    }
+    client.publish(pub_topic, "IDLE");
+    return true;
   }
+
+  DBG_PRINT("실패, rc=");
+  DBG_PRINTLN(client.state());
+  return false;
 }
 
 // =======================
@@ -198,11 +210,21 @@ void setup() {
 // 메인 루프
 // =======================
 void loop() {
-  if (!client.connected()) {
-    reconnect();
+  if (WiFi.status() != WL_CONNECTED) {
+    setup_wifi();
   }
 
-  client.loop();
+  if (!client.connected()) {
+    unsigned long now = millis();
+    if (now - lastReconnectAttempt >= 5000) {
+      lastReconnectAttempt = now;
+      if (tryReconnect()) {
+        lastReconnectAttempt = 0;
+      }
+    }
+  } else {
+    client.loop();
+  }
 
   // LED 토글 복원 처리 (콜백에서 비동기 처리)
   if (ledPending && millis() - ledToggleTime >= 300) {
