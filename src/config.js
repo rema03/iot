@@ -33,6 +33,7 @@ module.exports = {
   JWT_SECRET: process.env.JWT_SECRET,
   getJwtSecret,
   ACCOUNTS_URL: process.env.ACCOUNTS_URL || "http://accounts.localhost",
+  ACCOUNTS_INTERNAL_URL: (process.env.ACCOUNTS_INTERNAL_URL || "").trim(),
   DB_PATH: process.env.DB_PATH || "./users.db",
   MAX_LOGS: parseInt(process.env.MAX_LOGS || "60", 10),
   TIME_ZONE: process.env.APP_TIME_ZONE || process.env.TZ || "Asia/Seoul",

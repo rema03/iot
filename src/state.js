@@ -1,10 +1,13 @@
 const crypto = require("crypto");
 const config = require("./config");
 
+const MAX_TRACKED_ACTORS = 500;
+const MAX_TRACKED_DEVICES = 1000;
+
 const dashboardState = {
   mqttConnected: false,
-  devices: {},
-  logs: [],
+  devices: new Map(),
+  logsByActor: new Map(),
 };
 
 const sseClients = new Map();
@@ -23,7 +26,7 @@ function formatServerTimestamp(date) {
 }
 
 function getDeviceState(username) {
-  return dashboardState.devices[username] || {
+  return dashboardState.devices.get(username) || {
     clickbotStatus: "UNKNOWN",
     lastStatusAt: null,
     lastStatusDisplay: null,
@@ -33,9 +36,7 @@ function getDeviceState(username) {
 
 function getPublicState(username) {
   const deviceState = getDeviceState(username);
-  const logs = username
-    ? dashboardState.logs.filter((log) => log.actor === username)
-    : dashboardState.logs;
+  const logs = username ? (dashboardState.logsByActor.get(username) || []) : [];
 
   return {
     mqttConnected: dashboardState.mqttConnected,
@@ -58,9 +59,19 @@ function addLog(actor, sourceIp) {
     displayTime: formatServerTimestamp(now),
   };
 
-  dashboardState.logs.push(logEntry);
-  if (dashboardState.logs.length > config.MAX_LOGS) {
-    dashboardState.logs = dashboardState.logs.slice(-config.MAX_LOGS);
+  let actorLogs = dashboardState.logsByActor.get(actor);
+  if (!actorLogs) {
+    if (dashboardState.logsByActor.size >= MAX_TRACKED_ACTORS) {
+      const oldest = dashboardState.logsByActor.keys().next().value;
+      if (oldest !== undefined) dashboardState.logsByActor.delete(oldest);
+    }
+    actorLogs = [];
+    dashboardState.logsByActor.set(actor, actorLogs);
+  }
+
+  actorLogs.push(logEntry);
+  if (actorLogs.length > config.MAX_LOGS) {
+    dashboardState.logsByActor.set(actor, actorLogs.slice(-config.MAX_LOGS));
   }
   return logEntry;
 }
@@ -72,17 +83,24 @@ function updateMqttStatus(connected) {
 
 function updateClickbotStatus(username, status, rawPayload) {
   const now = new Date();
-  dashboardState.devices[username] = {
+  if (!dashboardState.devices.has(username) && dashboardState.devices.size >= MAX_TRACKED_DEVICES) {
+    const oldest = dashboardState.devices.keys().next().value;
+    if (oldest !== undefined) dashboardState.devices.delete(oldest);
+  }
+  dashboardState.devices.set(username, {
     clickbotStatus: status,
     lastStatusAt: now.toISOString(),
     lastStatusDisplay: formatServerTimestamp(now),
     lastStatusRaw: rawPayload,
-  };
-  broadcastState();
+  });
+  broadcastState(username);
 }
 
-function broadcastState() {
+function broadcastState(targetUsername) {
   for (const [client, username] of sseClients) {
+    if (targetUsername && username !== targetUsername) {
+      continue;
+    }
     if (client.writableEnded || client.destroyed) {
       sseClients.delete(client);
       continue;

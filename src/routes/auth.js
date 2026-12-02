@@ -1,20 +1,9 @@
 const express = require("express");
-const jwt = require("jsonwebtoken");
 const config = require("../config");
 const authenticateToken = require("../middleware/auth");
+const { verifyRequestToken, isAllowedHost } = authenticateToken;
 
 const router = express.Router();
-
-function isAllowedHost(hostname) {
-  const host = String(hostname || "").toLowerCase();
-  return (
-    host === "localhost" ||
-    host === "127.0.0.1" ||
-    host.endsWith(".localhost") ||
-    host === "jimindev.com" ||
-    host.endsWith(".jimindev.com")
-  );
-}
 
 function getOriginUrl(req) {
   const fallback = `${req.protocol}://${req.get("host") || "localhost:3000"}`;
@@ -65,11 +54,12 @@ router.get("/me", authenticateToken, (req, res) => {
   });
 });
 
-function handleAuthStatus(req, res) {
-  const token = (req.cookies && req.cookies.jimin_token) ||
-                (req.headers["authorization"] && req.headers["authorization"].split(" ")[1]);
-
-  if (!token) {
+async function handleAuthStatus(req, res) {
+  const result = await verifyRequestToken(req);
+  if (result.status === 500) {
+    return res.status(500).json({ message: result.error });
+  }
+  if (result.status !== 200) {
     return res.json({
       isAuthenticated: false,
       user: null,
@@ -77,35 +67,15 @@ function handleAuthStatus(req, res) {
     });
   }
 
-  let secret;
-  try {
-    secret = config.getJwtSecret();
-  } catch {
-    return res.status(500).json({ message: "서버 인증 설정 오류입니다." });
-  }
-
-  jwt.verify(token, secret, { algorithms: ["HS256"] }, (err, payload) => {
-    if (err) {
-      return res.json({
-        isAuthenticated: false,
-        user: null,
-        accountsUrl: config.ACCOUNTS_URL
-      });
-    }
-
-    const username = (typeof payload.username === "string" && /^[A-Za-z0-9_-]{3,32}$/.test(payload.username))
-      ? payload.username
-      : String(payload.sub || "").replace(/[^A-Za-z0-9_-]/g, "");
-    return res.json({
-      isAuthenticated: true,
-      user: {
-        username,
-        name: payload.name,
-        email: payload.email,
-        role: payload.role
-      },
-      accountsUrl: config.ACCOUNTS_URL
-    });
+  return res.json({
+    isAuthenticated: true,
+    user: {
+      username: result.username,
+      name: result.payload.name,
+      email: result.payload.email,
+      role: result.payload.role
+    },
+    accountsUrl: config.ACCOUNTS_URL
   });
 }
 

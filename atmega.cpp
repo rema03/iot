@@ -114,9 +114,17 @@ void main(void)
 
     while(1)
     {
+        unsigned char pending = 0;
+        #asm("cli")
         if(click_request == 1)
         {
             click_request = 0;
+            pending = 1;
+        }
+        #asm("sei")
+
+        if(pending)
+        {
             clickbot_action();
         }
     }

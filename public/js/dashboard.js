@@ -73,9 +73,10 @@ function renderClickbotStatus(status) {
 }
 
 function renderBrokerStatus(connected) {
-  elements.brokerStatus.innerHTML = connected
-    ? '<span class="dot online"></span>MQTT 연결됨'
-    : '<span class="dot offline"></span>MQTT 연결 끊김';
+  const dot = document.createElement('span');
+  dot.className = 'dot ' + (connected ? 'online' : 'offline');
+  const label = document.createTextNode(connected ? 'MQTT 연결됨' : 'MQTT 연결 끊김');
+  elements.brokerStatus.replaceChildren(dot, label);
 }
 
 function renderLogs(logs) {

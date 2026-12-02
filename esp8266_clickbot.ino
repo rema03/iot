@@ -57,28 +57,37 @@ size_t rxIndex = 0;
 bool ledPending = false;
 unsigned long ledToggleTime = 0;
 unsigned long lastReconnectAttempt = 0;
+unsigned long lastWifiAttempt = 0;
 
 // =======================
 // WiFi 연결 함수
 // =======================
+void start_wifi() {
+  DBG_PRINT("WiFi 연결 시도: ");
+  DBG_PRINTLN(ssid);
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(ssid, password);
+}
+
 void setup_wifi() {
   delay(1000);
-
   DBG_PRINTLN("");
-  DBG_PRINT("WiFi 연결 중: ");
-  DBG_PRINTLN(ssid);
+  start_wifi();
 
-  WiFi.begin(ssid, password);
-
-  while (WiFi.status() != WL_CONNECTED) {
+  unsigned long waitStart = millis();
+  while (WiFi.status() != WL_CONNECTED && millis() - waitStart < 15000) {
     delay(500);
     DBG_PRINT(".");
   }
 
-  DBG_PRINTLN("");
-  DBG_PRINTLN("WiFi 연결 완료");
-  DBG_PRINT("ESP8266 IP 주소: ");
-  DBG_PRINTLN(WiFi.localIP());
+  if (WiFi.status() == WL_CONNECTED) {
+    DBG_PRINTLN("");
+    DBG_PRINTLN("WiFi 연결 완료");
+    DBG_PRINT("ESP8266 IP 주소: ");
+    DBG_PRINTLN(WiFi.localIP());
+  } else {
+    DBG_PRINTLN("\n초기 WiFi 연결 지연: 백그라운드 재시도 전환");
+  }
 }
 
 // =======================
@@ -119,7 +128,7 @@ bool tryReconnect() {
   DBG_PRINT("MQTT 연결 시도 중... ");
 
   String clientId = "ESP8266_Clickbot_";
-  clientId += String(random(0xffff), HEX);
+  clientId += String(ESP.getChipId(), HEX);
 
   if (client.connect(clientId.c_str(), mqtt_user, mqtt_pass)) {
     DBG_PRINTLN("성공");
@@ -210,12 +219,13 @@ void setup() {
 // 메인 루프
 // =======================
 void loop() {
+  unsigned long now = millis();
   if (WiFi.status() != WL_CONNECTED) {
-    setup_wifi();
-  }
-
-  if (!client.connected()) {
-    unsigned long now = millis();
+    if (now - lastWifiAttempt >= 10000) {
+      lastWifiAttempt = now;
+      start_wifi();
+    }
+  } else if (!client.connected()) {
     if (now - lastReconnectAttempt >= 5000) {
       lastReconnectAttempt = now;
       if (tryReconnect()) {
